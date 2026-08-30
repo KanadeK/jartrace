@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "name": "redirect login",
+  "events": [
+    {
+      "id": "set-session",
+      "at": "2026-01-01T00:00:00Z",
+      "type": "set",
+      "url": "https://app.example.test/login",
+      "set_cookie": "sid=synthetic-old; Path=/; Secure; HttpOnly; SameSite=Lax",
+      "source": "http",
+      "expect": "stored"
+    },
+    {
+      "id": "rotate-session",
+      "at": "2026-01-01T00:00:01Z",
+      "type": "set",
+      "url": "https://app.example.test/callback",
+      "set_cookie": "sid=synthetic-new; Path=/; Secure; HttpOnly; SameSite=Lax",
+      "source": "http",
+      "expect": "replaced"
+    },
+    {
+      "id": "set-theme",
+      "at": "2026-01-01T00:00:02Z",
+      "type": "set",
+      "url": "https://app.example.test/",
+      "set_cookie": "theme=synthetic-dark; Domain=example.test; Path=/; Secure; SameSite=None",
+      "source": "http",
+      "expect": "stored"
+    },
+    {
+      "id": "cross-site-api",
+      "at": "2026-01-01T00:00:03Z",
+      "type": "request",
+      "url": "https://api.example.test/data",
+      "method": "GET",
+      "source": "http",
+      "same_site_context": "cross-site-subresource",
+      "expect_sent": ["theme"]
+    },
+    {
+      "id": "same-site-home",
+      "at": "2026-01-01T00:00:04Z",
+      "type": "request",
+      "url": "https://app.example.test/home",
+      "method": "GET",
+      "source": "http",
+      "same_site_context": "same-site",
+      "expect_sent": ["sid", "theme"]
+    },
+    {
+      "id": "logout",
+      "at": "2026-01-01T00:00:05Z",
+      "type": "set",
+      "url": "https://app.example.test/logout",
+      "set_cookie": "sid=synthetic-gone; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0",
+      "source": "http",
+      "expect": "deleted"
+    },
+    {
+      "id": "after-logout",
+      "at": "2026-01-01T00:00:06Z",
+      "type": "request",
+      "url": "https://app.example.test/home",
+      "method": "GET",
+      "source": "http",
+      "same_site_context": "same-site",
+      "expect_sent": ["theme"]
+    }
+  ]
+}

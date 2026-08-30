@@ -94,10 +94,10 @@
 
 **Acceptance criteria:**
 
-- [ ] Passing and mismatched examples exercise real engine branches.
-- [ ] README has quick start, architecture, limitations, acceptance commands,
+- [x] Passing and mismatched examples exercise real engine branches.
+- [x] README has quick start, architecture, limitations, acceptance commands,
       and a command-specific repair flow.
-- [ ] Rule catalog and security policy match implementation.
+- [x] Rule catalog and security policy match implementation.
 
 **Verification:** run both documented example commands and documentation checks.
 

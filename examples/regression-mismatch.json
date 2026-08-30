@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "name": "cross-site POST regression",
+  "events": [
+    {
+      "id": "set-csrf",
+      "at": "2026-01-01T00:00:00Z",
+      "type": "set",
+      "url": "https://app.example.test/login",
+      "set_cookie": "csrf=synthetic-token; Path=/; Secure; SameSite=Lax",
+      "source": "http",
+      "expect": "stored"
+    },
+    {
+      "id": "cross-site-save",
+      "at": "2026-01-01T00:00:01Z",
+      "type": "request",
+      "url": "https://app.example.test/api/save",
+      "method": "POST",
+      "source": "http",
+      "same_site_context": "cross-site-subresource",
+      "expect_sent": ["csrf"]
+    }
+  ]
+}
