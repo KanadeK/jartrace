@@ -168,8 +168,6 @@ def _expected_names(value: object, event_id: str) -> tuple[str, ...]:
         )
         for name in value
     )
-    if len(names) != len(set(names)):
-        _fail(f"event {event_id} expect_sent must not contain duplicates")
     return names
 
 

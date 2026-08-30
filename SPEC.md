@@ -136,6 +136,8 @@ A request event includes:
 The scenario supplies this context explicitly so v0.1 does not pretend to own
 browser document ancestry, redirect-chain classification, or Public Suffix List
 resolution. `cross-site-top-level` only permits Lax cookies for safe HTTP methods.
+`expect_sent` preserves order and may repeat a name because different Domain/Path
+Cookie records can share that name in one request.
 
 ## Supported behavior
 
@@ -255,4 +257,3 @@ JarTrace v0.1.0 does not consult the Public Suffix List and therefore cannot pro
 that every `Domain` attribute a browser would reject is rejected. It validates
 syntactic/suffix relationship and emits a report note for Domain cookies. Real
 browser acceptance remains the final authority.
-

@@ -50,9 +50,9 @@
 
 **Acceptance criteria:**
 
-- [ ] SameSite Strict/Lax/None/Default behavior is reason-coded.
-- [ ] HttpOnly blocks non-HTTP retrieval.
-- [ ] Sent Cookies are ordered by path length then creation time.
+- [x] SameSite Strict/Lax/None/Default behavior is reason-coded.
+- [x] HttpOnly blocks non-HTTP retrieval.
+- [x] Sent Cookies are ordered by path length then creation time.
 
 **Verification:** `uv run --locked pytest tests/test_engine.py -q -k 'samesite or httponly or order'`
 

@@ -53,6 +53,18 @@ def test_loads_versioned_ordered_scenario(tmp_path: Path) -> None:
     assert scenario.events[1].expect_sent == ("__Host-session",)
 
 
+def test_expect_sent_can_name_same_name_cookies_in_wire_order(tmp_path: Path) -> None:
+    data = minimal_scenario()
+    events = data["events"]
+    assert isinstance(events, list)
+    events[1]["expect_sent"] = ["sid", "sid"]
+
+    scenario = load_scenario(write_scenario(tmp_path / "scenario.json", data))
+
+    assert isinstance(scenario.events[1], RequestEvent)
+    assert scenario.events[1].expect_sent == ("sid", "sid")
+
+
 @pytest.mark.parametrize(
     ("mutation", "message"),
     [

@@ -3,9 +3,52 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from jartrace.engine import run_scenario
-from jartrace.model import RequestEvent, Scenario, SetEvent
+from jartrace.model import (
+    RequestEvent,
+    SameSiteContext,
+    Scenario,
+    SetEvent,
+    Source,
+)
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def one_cookie_request(
+    header: str,
+    *,
+    context: SameSiteContext,
+    method: str = "GET",
+    source: Source = "http",
+) -> tuple[tuple[str, ...], str]:
+    scenario = Scenario(
+        schema_version=1,
+        name="retrieval rule",
+        events=(
+            SetEvent(
+                id="set",
+                at=NOW,
+                url="https://app.example.test/",
+                set_cookie=header,
+                source="http",
+                expect="stored",
+            ),
+            RequestEvent(
+                id="request",
+                at=NOW + timedelta(seconds=1),
+                url="https://app.example.test/",
+                method=method,
+                source=source,
+                same_site_context=context,
+                expect_sent=None,
+            ),
+        ),
+    )
+
+    result = run_scenario(scenario)
+    request = result.events[1]
+    assert isinstance(request.actual, tuple)
+    return request.actual, request.decisions[0].rule_id
 
 
 def test_stores_and_sends_protected_host_cookie_without_value_leakage() -> None:
@@ -203,3 +246,114 @@ def test_expired_cookie_is_reason_coded_and_not_sent() -> None:
     assert result.passed is True
     assert result.events[1].decisions[0].rule_id == "JT205"
     assert result.events[1].decisions[0].outcome == "expired"
+
+
+def test_samesite_retrieval_matrix_is_reason_coded() -> None:
+    cases: list[tuple[str, SameSiteContext, str, tuple[str, ...], str]] = [
+        ("sid=hidden; SameSite=Strict", "cross-site-top-level", "GET", (), "JT206"),
+        ("sid=hidden; SameSite=Lax", "cross-site-top-level", "GET", ("sid",), "JT200"),
+        ("sid=hidden; SameSite=Lax", "cross-site-top-level", "POST", (), "JT207"),
+        ("sid=hidden; SameSite=Lax", "cross-site-subresource", "GET", (), "JT207"),
+        ("sid=hidden", "cross-site-subresource", "GET", (), "JT207"),
+        (
+            "sid=hidden; SameSite=None; Secure",
+            "cross-site-subresource",
+            "GET",
+            ("sid",),
+            "JT200",
+        ),
+    ]
+
+    for header, context, method, expected, rule_id in cases:
+        assert one_cookie_request(header, context=context, method=method) == (
+            expected,
+            rule_id,
+        )
+
+
+def test_httponly_blocks_non_http_retrieval() -> None:
+    actual, rule_id = one_cookie_request(
+        "sid=hidden; HttpOnly",
+        context="same-site",
+        source="non-http",
+    )
+
+    assert actual == ()
+    assert rule_id == "JT204"
+
+
+def test_non_http_api_cannot_replace_existing_httponly_cookie() -> None:
+    scenario = Scenario(
+        schema_version=1,
+        name="protected replacement",
+        events=(
+            SetEvent(
+                id="http-set",
+                at=NOW,
+                url="https://app.example.test/",
+                set_cookie="sid=hidden; HttpOnly",
+                source="http",
+                expect="stored",
+            ),
+            SetEvent(
+                id="script-replace",
+                at=NOW + timedelta(seconds=1),
+                url="https://app.example.test/",
+                set_cookie="sid=other",
+                source="non-http",
+                expect="rejected",
+            ),
+        ),
+    )
+
+    result = run_scenario(scenario)
+
+    assert result.passed is True
+    assert result.events[1].decisions[0].rule_id == "JT008"
+
+
+def test_sent_cookie_order_is_longer_path_then_older_creation() -> None:
+    scenario = Scenario(
+        schema_version=1,
+        name="header order",
+        events=(
+            SetEvent(
+                id="root",
+                at=NOW,
+                url="https://app.example.test/",
+                set_cookie="root=hidden; Path=/",
+                source="http",
+                expect="stored",
+            ),
+            SetEvent(
+                id="account-first",
+                at=NOW + timedelta(seconds=1),
+                url="https://app.example.test/account",
+                set_cookie="account-first=hidden; Path=/account",
+                source="http",
+                expect="stored",
+            ),
+            SetEvent(
+                id="account-second",
+                at=NOW + timedelta(seconds=2),
+                url="https://app.example.test/account",
+                set_cookie="account-second=hidden; Path=/account",
+                source="http",
+                expect="stored",
+            ),
+            RequestEvent(
+                id="request",
+                at=NOW + timedelta(seconds=3),
+                url="https://app.example.test/account/profile",
+                method="GET",
+                source="http",
+                same_site_context="same-site",
+                expect_sent=("account-first", "account-second", "root"),
+            ),
+        ),
+    )
+
+    result = run_scenario(scenario)
+
+    assert result.passed is True
+    assert result.events[-1].actual == ("account-first", "account-second", "root")
