@@ -89,3 +89,117 @@ def test_expectation_mismatch_fails_the_result() -> None:
     assert result.passed is False
     assert result.mismatch_count == 1
     assert result.events[0].matched is False
+
+
+def test_replaces_and_deletes_the_same_storage_key() -> None:
+    scenario = Scenario(
+        schema_version=1,
+        name="lifecycle",
+        events=(
+            SetEvent(
+                id="set-first",
+                at=NOW,
+                url="https://app.example.test/account/login",
+                set_cookie="sid=first; Path=/account",
+                source="http",
+                expect="stored",
+            ),
+            SetEvent(
+                id="replace",
+                at=NOW + timedelta(seconds=1),
+                url="https://app.example.test/account/login",
+                set_cookie="sid=second; Path=/account",
+                source="http",
+                expect="replaced",
+            ),
+            SetEvent(
+                id="delete",
+                at=NOW + timedelta(seconds=2),
+                url="https://app.example.test/account/login",
+                set_cookie="sid=gone; Path=/account; Max-Age=0",
+                source="http",
+                expect="deleted",
+            ),
+            RequestEvent(
+                id="after-delete",
+                at=NOW + timedelta(seconds=3),
+                url="https://app.example.test/account/profile",
+                method="GET",
+                source="http",
+                same_site_context="same-site",
+                expect_sent=(),
+            ),
+        ),
+    )
+
+    result = run_scenario(scenario)
+
+    assert result.passed is True
+    assert tuple(event.actual for event in result.events) == (
+        "stored",
+        "replaced",
+        "deleted",
+        (),
+    )
+
+
+def test_expired_cookie_is_removed_before_a_later_set_event() -> None:
+    scenario = Scenario(
+        schema_version=1,
+        name="expire before set",
+        events=(
+            SetEvent(
+                id="short-lived",
+                at=NOW,
+                url="https://app.example.test/",
+                set_cookie="sid=first; Max-Age=1",
+                source="http",
+                expect="stored",
+            ),
+            SetEvent(
+                id="after-expiry",
+                at=NOW + timedelta(seconds=2),
+                url="https://app.example.test/",
+                set_cookie="sid=second",
+                source="http",
+                expect="stored",
+            ),
+        ),
+    )
+
+    result = run_scenario(scenario)
+
+    assert result.passed is True
+    assert result.events[1].actual == "stored"
+
+
+def test_expired_cookie_is_reason_coded_and_not_sent() -> None:
+    scenario = Scenario(
+        schema_version=1,
+        name="expire before request",
+        events=(
+            SetEvent(
+                id="short-lived",
+                at=NOW,
+                url="https://app.example.test/",
+                set_cookie="sid=first; Max-Age=1",
+                source="http",
+                expect="stored",
+            ),
+            RequestEvent(
+                id="after-expiry",
+                at=NOW + timedelta(seconds=2),
+                url="https://app.example.test/",
+                method="GET",
+                source="http",
+                same_site_context="same-site",
+                expect_sent=(),
+            ),
+        ),
+    )
+
+    result = run_scenario(scenario)
+
+    assert result.passed is True
+    assert result.events[1].decisions[0].rule_id == "JT205"
+    assert result.events[1].decisions[0].outcome == "expired"

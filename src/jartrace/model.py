@@ -103,4 +103,3 @@ class TraceResult:
     @property
     def passed(self) -> bool:
         return self.mismatch_count == 0
-

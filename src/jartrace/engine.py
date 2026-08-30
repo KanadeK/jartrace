@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import datetime
 from urllib.parse import urlsplit
 
 from jartrace.cookies import (
@@ -143,13 +144,7 @@ def _request_result(
 ) -> EventResult:
     decisions: list[Decision] = []
     eligible: list[Cookie] = []
-    for key, cookie in tuple(store.items()):
-        if cookie.expires_at is not None and cookie.expires_at <= event.at:
-            decisions.append(
-                _decision(cookie, "expired", "JT205", "Cookie expired before retrieval")
-            )
-            del store[key]
-            continue
+    for cookie in store.values():
         decision = _request_decision(event, cookie)
         decisions.append(decision)
         if decision.outcome == "sent":
@@ -168,6 +163,20 @@ def _request_result(
     )
 
 
+def _expire_before(
+    at: datetime,
+    store: dict[tuple[str, str, bool, str], Cookie],
+) -> tuple[Decision, ...]:
+    decisions: list[Decision] = []
+    for key, cookie in tuple(store.items()):
+        if cookie.expires_at is not None and cookie.expires_at <= at:
+            decisions.append(
+                _decision(cookie, "expired", "JT205", "Cookie expired before this event")
+            )
+            del store[key]
+    return tuple(decisions)
+
+
 def run_scenario(scenario: Scenario) -> TraceResult:
     """Execute one validated scenario and return a value-redacted trace."""
 
@@ -175,10 +184,13 @@ def run_scenario(scenario: Scenario) -> TraceResult:
     event_results: list[EventResult] = []
     notes: list[str] = []
     for event in scenario.events:
+        expired = _expire_before(event.at, store)
         if isinstance(event, SetEvent):
             result = _set_result(event, store)
         else:
             result = _request_result(event, store)
+        if expired:
+            result = replace(result, decisions=expired + result.decisions)
         event_results.append(result)
         for note in result.notes:
             if note not in notes:

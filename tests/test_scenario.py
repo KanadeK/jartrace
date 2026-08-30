@@ -131,4 +131,3 @@ def test_rejects_oversized_input_before_parsing(tmp_path: Path) -> None:
 
     with pytest.raises(ScenarioError, match="scenario exceeds 2097152 bytes"):
         load_scenario(path)
-

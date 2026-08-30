@@ -35,9 +35,9 @@
 
 **Acceptance criteria:**
 
-- [ ] Domain/Path defaults and matching follow the documented scope.
-- [ ] Replacement, deletion, Max-Age precedence, and expiry are deterministic.
-- [ ] Unsupported/public-suffix policy is disclosed, not guessed.
+- [x] Domain/Path defaults and matching follow the documented scope.
+- [x] Replacement, deletion, Max-Age precedence, and expiry are deterministic.
+- [x] Unsupported/public-suffix policy is disclosed, not guessed.
 
 **Verification:** `uv run --locked pytest tests/test_cookies.py tests/test_engine.py -q -k 'domain or path or expiry or replace or delete'`
 

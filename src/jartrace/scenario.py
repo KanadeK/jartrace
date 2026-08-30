@@ -28,9 +28,7 @@ MAX_URL_LENGTH = 2_048
 MAX_HEADER_LENGTH = 16 * 1024
 MAX_COOKIE_NAME_LENGTH = 256
 
-_UTC_TIMESTAMP = re.compile(
-    r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$"
-)
+_UTC_TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$")
 _METHOD = re.compile(r"^[A-Z]+$")
 _SOURCE_VALUES = {"http", "non-http"}
 _SET_EXPECTATIONS = {"stored", "replaced", "deleted", "rejected"}
@@ -39,6 +37,7 @@ _SAME_SITE_CONTEXTS = {
     "cross-site-top-level",
     "cross-site-subresource",
 }
+
 
 class ScenarioError(ValueError):
     """Raised when a scenario cannot be trusted as JarTrace input."""
