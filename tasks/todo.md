@@ -4,10 +4,10 @@
 
 **Acceptance criteria:**
 
-- [ ] Versioned JSON validates required keys, types, event IDs, timestamps, URLs,
+- [x] Versioned JSON validates required keys, types, event IDs, timestamps, URLs,
       size limits, and event ordering.
-- [ ] Invalid input raises one explicit domain error and creates no output.
-- [ ] Result records have no field capable of carrying a Cookie value.
+- [x] Invalid input raises one explicit domain error and creates no output.
+- [x] Result records have no field capable of carrying a Cookie value.
 
 **Verification:** `uv run --locked pytest tests/test_scenario.py -q`
 
@@ -150,4 +150,3 @@
 **Dependencies:** Task 9
 
 **Files:** no source changes unless remote evidence reveals a real release defect
-
