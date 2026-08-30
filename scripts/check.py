@@ -167,7 +167,34 @@ def _build_and_verify(directory: Path) -> None:
     if uv is None:
         raise SystemExit("uv is required to build release artifacts")
     directory.mkdir(parents=True)
-    _run([uv, "build", "--no-sources", "--out-dir", str(directory)])
+    with tempfile.TemporaryDirectory(prefix="jartrace-build-constraints-") as temporary:
+        constraints = Path(temporary) / "requirements.txt"
+        _run(
+            [
+                uv,
+                "export",
+                "--locked",
+                "--extra",
+                "dev",
+                "--no-emit-project",
+                "--no-sources",
+                "--output-file",
+                str(constraints),
+            ],
+            capture=True,
+        )
+        _run(
+            [
+                uv,
+                "build",
+                "--no-sources",
+                "--build-constraints",
+                str(constraints),
+                "--require-hashes",
+                "--out-dir",
+                str(directory),
+            ]
+        )
     wheel, source, demo = _artifact_paths(directory)
     _write_demo_bundle(demo)
     _validate_distributions(wheel, source, demo)

@@ -91,6 +91,30 @@ def test_html_report_is_script_free_and_escapes_untrusted_text() -> None:
     assert "default-src &#x27;none&#x27;" in report
 
 
+def test_markdown_cookie_name_cannot_break_its_code_element() -> None:
+    trace = run_scenario(
+        Scenario(
+            schema_version=1,
+            name="markdown token",
+            events=(
+                SetEvent(
+                    id="set-token",
+                    at=NOW,
+                    url="https://app.example.test/",
+                    set_cookie=f"si`d={SECRET}",
+                    source="http",
+                    expect="stored",
+                ),
+            ),
+        )
+    )
+
+    report = markdown_report(trace)
+
+    assert "<code>si`d</code>" in report
+    assert "stored `si`d`" not in report
+
+
 def test_unchecked_event_is_labeled_explicitly() -> None:
     trace = mismatched_trace()
     unchecked = trace.events[0]

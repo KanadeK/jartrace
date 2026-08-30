@@ -48,7 +48,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if arguments.output is not None:
             write_report_directory(result, arguments.output)
     except (ReportError, ScenarioError) as exc:
-        print(f"jartrace: error: {exc}", file=sys.stderr)
+        message = "".join(character if character.isprintable() else "?" for character in str(exc))
+        print(f"jartrace: error: {message}", file=sys.stderr)
         return 2
     print(terminal_report(result), end="")
     return 0 if result.passed else 1

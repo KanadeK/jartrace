@@ -135,7 +135,8 @@ def markdown_report(result: TraceResult) -> str:
         for decision in event.decisions:
             lines.append(
                 f"- **{_markdown(event.id)}:** `{decision.rule_id}` "
-                f"{decision.outcome} `{_markdown(decision.cookie_name)}` — "
+                f"{decision.outcome} "
+                f"<code>{html.escape(_single_line(decision.cookie_name))}</code> — "
                 f"{_markdown(decision.reason)}"
             )
     if result.notes:

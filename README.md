@@ -137,6 +137,8 @@ JarTrace is a scoped explainer, not a browser emulator. In v0.1 it:
 - does not use the Public Suffix List and emits `JT090` for Domain cookies;
 - accepts the caller's same-site context instead of reconstructing frames or
   redirect chains;
+- models SameSite retrieval, but not the context-dependent acceptance of
+  SameSite Cookies from cross-site responses;
 - does not model partitioned cookies, browser-specific policy, storage quotas,
   or clock skew;
 - never reads browser profiles, captures traffic, or sends network requests.

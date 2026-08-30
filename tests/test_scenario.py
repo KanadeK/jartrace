@@ -201,3 +201,56 @@ def test_rejects_credentialed_or_invalid_port_url(
 
     with pytest.raises(ScenarioError, match=message):
         load_scenario(write_scenario(tmp_path / "url.json", data))
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://bad host.example/",
+        "https://bad_host.example/",
+        "https://-bad.example/",
+        "https://bad..example/",
+        "https://\ud800.example/",
+    ],
+)
+def test_rejects_invalid_url_hostnames(tmp_path: Path, url: str) -> None:
+    data = minimal_scenario()
+    events = data["events"]
+    assert isinstance(events, list)
+    events[0]["url"] = url
+
+    with pytest.raises(ScenarioError, match="url host must be a valid hostname or IP address"):
+        load_scenario(write_scenario(tmp_path / "url-host.json", data))
+
+
+def test_rejects_scenario_with_unbounded_potential_decision_expansion(
+    tmp_path: Path,
+) -> None:
+    events: list[dict[str, object]] = []
+    for index in range(1001):
+        events.append(
+            {
+                "id": f"set-{index}",
+                "at": "2026-01-01T00:00:00Z",
+                "type": "set",
+                "url": "https://app.example.test/",
+                "set_cookie": f"cookie-{index}=synthetic",
+                "source": "http",
+            }
+        )
+    for index in range(100):
+        events.append(
+            {
+                "id": f"request-{index}",
+                "at": "2026-01-01T00:00:01Z",
+                "type": "request",
+                "url": "https://app.example.test/",
+                "method": "GET",
+                "source": "http",
+                "same_site_context": "same-site",
+            }
+        )
+    data = {"schema_version": 1, "name": "too wide", "events": events}
+
+    with pytest.raises(ScenarioError, match="potential Cookie evaluations"):
+        load_scenario(write_scenario(tmp_path / "wide.json", data))

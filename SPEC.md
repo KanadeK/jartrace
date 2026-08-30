@@ -143,6 +143,8 @@ Cookie records can share that name in one request.
 
 - One Cookie per `Set-Cookie` event.
 - Case-insensitive attribute names; last recognized attribute wins.
+- Cookie name/value pairs are capped at 4096 octets; attribute values over 1024
+  octets are ignored.
 - Host-only cookies when `Domain` is absent.
 - Suffix-boundary Domain matching against the response/request host.
 - RFC-style default Path derivation and path matching.
@@ -152,7 +154,10 @@ Cookie records can share that name in one request.
 - `SameSite=None` requires Secure.
 - `__Secure-` requires a secure origin and Secure.
 - `__Host-` additionally requires no Domain and explicit `Path=/`.
-- `Max-Age` takes precedence over `Expires`; non-positive Max-Age deletes.
+- Cookie name prefix checks are case-insensitive, and insecure origins cannot
+  overlay an existing Secure Cookie's name/Domain/Path scope.
+- `Max-Age` takes precedence over `Expires`; non-positive Max-Age deletes, and
+  future expiry is limited to 400 days.
 - Replacement identity is name + domain + host-only flag + path.
 - Expired cookies are removed before each event.
 - Request Cookie ordering is longer path first, then older creation time.
@@ -163,8 +168,8 @@ Trust boundary: the scenario file and every string inside it are untrusted.
 Assets: filesystem integrity, terminal/report integrity, and secret-like Cookie
 values. Abuse cases drive the first tests.
 
-- Reject files larger than 2 MiB, more than 10,000 events, headers larger than
-  16 KiB, and unbounded string fields.
+- Reject files larger than 2 MiB, more than 10,000 events, more than 100,000
+  potential Cookie evaluations, headers larger than 16 KiB, and unbounded strings.
 - Accept only `http` and `https` URLs with a host; never make network requests.
 - Never execute scenario content or interpolate it into a shell command.
 - Escape every value rendered into HTML.
@@ -251,9 +256,13 @@ Never:
 - A fresh download/install smoke test passes and contributors contain only the
   intended account before Gmail is sent.
 
-## Known limitation
+## Known limitations
 
 JarTrace v0.1.0 does not consult the Public Suffix List and therefore cannot prove
 that every `Domain` attribute a browser would reject is rejected. It validates
 syntactic/suffix relationship and emits a report note for Domain cookies. Real
 browser acceptance remains the final authority.
+
+Set events do not carry document ancestry, request site, or navigation context.
+JarTrace therefore models SameSite retrieval but not the context-dependent rules
+that can reject creation of Lax, Strict, or Default Cookies in cross-site responses.

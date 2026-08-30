@@ -22,8 +22,8 @@ overwrite, HTML injection, or terminal-control vulnerability.
 JarTrace treats scenario bytes and strings as untrusted. The main protected assets
 are user files, terminal/report integrity, and secret-like Cookie values.
 
-- Input is capped at 2 MiB, 10,000 events, 16 KiB per Set-Cookie line, and bounded
-  string fields.
+- Input is capped at 2 MiB, 10,000 events, 100,000 potential Cookie evaluations,
+  16 KiB per Set-Cookie line, and bounded string fields.
 - Only credential-free HTTP(S) URLs are accepted; JarTrace never connects to
   them.
 - Reports receive an observation model with no Cookie value field.

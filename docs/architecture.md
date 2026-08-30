@@ -47,7 +47,9 @@ formatted evidence from looking complete.
 
 ## Scope boundary
 
-The caller supplies `same_site_context`. Domain matching does not consult the
-Public Suffix List and emits `JT090`. These are explicit non-goals rather than
-silent browser guesses. Adding browser profiles, network captures, or a PSL is a
-future architecture decision, not a compatibility shim for v0.1.
+The caller supplies `same_site_context` for retrieval events. Set events do not
+carry the document/request context needed to model SameSite creation rejection.
+Domain matching does not consult the Public Suffix List and emits `JT090`. These
+are explicit non-goals rather than silent browser guesses. Adding browser
+profiles, network captures, or a PSL is a future architecture decision, not a
+compatibility shim for v0.1.

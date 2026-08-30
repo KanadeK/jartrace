@@ -126,9 +126,9 @@
 
 **Acceptance criteria:**
 
-- [ ] Correctness, simplicity, architecture, security, and performance reviewed.
-- [ ] Every Critical/Required finding fixed and reverified.
-- [ ] Working tree is clean on the intended release commit.
+- [x] Correctness, simplicity, architecture, security, and performance reviewed.
+- [x] Every Critical/Required finding fixed and reverified.
+- [x] Working tree is clean on the intended release commit.
 
 **Verification:** full release gate plus exact staged/committed diff review.
 

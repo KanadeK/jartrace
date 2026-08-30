@@ -91,6 +91,31 @@ def test_check_returns_two_for_invalid_input_without_path_leak(
     assert str(path.resolve()) not in captured.err
 
 
+def test_invalid_input_cannot_inject_terminal_control_characters(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = tmp_path / "invalid-key.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "name": "malicious key",
+                "events": [],
+                "bad\nkey": True,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert main(["check", str(path)]) == 2
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.count("\n") == 1
+    assert "bad?key" in captured.err
+
+
 def test_check_writes_all_reports_transactionally(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],

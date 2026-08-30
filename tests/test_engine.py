@@ -377,3 +377,60 @@ def test_domain_path_and_secure_retrieval_blocks_are_reason_coded() -> None:
             context="same-site",
             request_url=request_url,
         ) == ((), rule_id)
+
+
+def test_insecure_origin_cannot_overlay_existing_secure_cookie() -> None:
+    scenario = Scenario(
+        schema_version=1,
+        name="secure overlay",
+        events=(
+            SetEvent(
+                id="secure",
+                at=NOW,
+                url="https://app.example.test/login",
+                set_cookie="sid=secure; Path=/login; Secure",
+                source="http",
+                expect="stored",
+            ),
+            SetEvent(
+                id="overlay",
+                at=NOW + timedelta(seconds=1),
+                url="http://app.example.test/login/reset",
+                set_cookie="sid=insecure; Path=/login/reset",
+                source="http",
+                expect="rejected",
+            ),
+        ),
+    )
+
+    result = run_scenario(scenario)
+
+    assert result.passed is True
+    assert result.events[1].decisions[0].rule_id == "JT009"
+
+
+def test_insecure_cookie_outside_secure_path_is_still_allowed() -> None:
+    scenario = Scenario(
+        schema_version=1,
+        name="non-overlapping path",
+        events=(
+            SetEvent(
+                id="secure",
+                at=NOW,
+                url="https://app.example.test/login",
+                set_cookie="sid=secure; Path=/login; Secure",
+                source="http",
+                expect="stored",
+            ),
+            SetEvent(
+                id="separate",
+                at=NOW + timedelta(seconds=1),
+                url="http://app.example.test/",
+                set_cookie="sid=insecure; Path=/",
+                source="http",
+                expect="stored",
+            ),
+        ),
+    )
+
+    assert run_scenario(scenario).passed is True

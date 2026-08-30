@@ -45,7 +45,7 @@ regenerate `uv.lock` as its own reviewed change.
 ## A report does not resemble a browser result
 
 Check the scope notes first. JarTrace does not resolve the Public Suffix List,
-derive same-site context from a document tree, or emulate vendor policy. Reduce
-the discrepancy to a synthetic scenario; if it depends on one of those omitted
-policies, use a real browser test as the authority and keep the limitation
-explicit.
+derive same-site retrieval context from a document tree, model cross-site
+SameSite creation checks, or emulate vendor policy. Reduce the discrepancy to a
+synthetic scenario; if it depends on one of those omitted policies, use a real
+browser test as the authority and keep the limitation explicit.

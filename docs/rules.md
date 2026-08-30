@@ -16,13 +16,14 @@ decision.
 | `JT006` | rejected | A `__Host-` name lacks HTTPS, Secure, host-only scope, or explicit Path=/. |
 | `JT007` | rejected | A non-HTTP API attempted to create an HttpOnly Cookie. |
 | `JT008` | rejected | A non-HTTP API attempted to replace an existing HttpOnly Cookie. |
+| `JT009` | rejected | An insecure origin attempted to overlay an existing Secure Cookie with the same name and overlapping Domain/Path scope. |
 
 ## Scope notes
 
 | ID | Meaning |
 | --- | --- |
 | `JT090` | A Domain Cookie passed suffix matching, but JarTrace did not consult the Public Suffix List. |
-| `JT091` | An extension/invalid attribute was ignored under the documented parsing rules. |
+| `JT091` | An extension, invalid/oversized attribute, or overlong expiry was normalized under the documented parsing rules. |
 
 Notes disclose a boundary; they do not silently change an outcome.
 
@@ -49,6 +50,8 @@ Notes disclose a boundary; they do not silently change an outcome.
 
 Eligible Cookies are ordered by longer Path first and then older creation time.
 SameSite=None has no SameSite retrieval block, but storage requires Secure.
+JarTrace does not model the context-dependent SameSite checks that browsers apply
+while creating Lax, Strict, or Default Cookies from cross-site responses.
 
 ## Deliberate policy boundary
 

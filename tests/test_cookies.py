@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -138,6 +138,20 @@ def test_rejects_domain_outside_response_host() -> None:
     assert raised.value.rule_id == "JT002"
 
 
+def test_rejects_domain_attribute_with_trailing_dot() -> None:
+    with pytest.raises(CookieRejected) as raised:
+        parse_set_cookie(set_event("sid=hidden; Domain=example.test."))
+
+    assert raised.value.rule_id == "JT002"
+
+
+def test_only_one_leading_domain_dot_is_ignored() -> None:
+    with pytest.raises(CookieRejected) as raised:
+        parse_set_cookie(set_event("sid=hidden; Domain=..example.test"))
+
+    assert raised.value.rule_id == "JT002"
+
+
 def test_max_age_takes_precedence_over_expires() -> None:
     parsed = parse_set_cookie(
         set_event("sid=hidden; Max-Age=30; Expires=Thu, 01 Jan 1970 00:00:00 GMT")
@@ -157,6 +171,20 @@ def test_max_age_takes_precedence_over_expires() -> None:
 def test_rejects_malformed_cookie_pairs(header: str) -> None:
     with pytest.raises(CookieRejected) as raised:
         parse_set_cookie(set_event(header))
+
+    assert raised.value.rule_id == "JT001"
+
+
+def test_rejects_cookie_pair_larger_than_4096_octets() -> None:
+    with pytest.raises(CookieRejected) as raised:
+        parse_set_cookie(set_event(f"sid={'x' * 4094}"))
+
+    assert raised.value.rule_id == "JT001"
+
+
+def test_rejects_set_cookie_control_characters() -> None:
+    with pytest.raises(CookieRejected) as raised:
+        parse_set_cookie(set_event("sid=hidden;\nSecure"))
 
     assert raised.value.rule_id == "JT001"
 
@@ -186,9 +214,70 @@ def test_invalid_and_extension_attributes_produce_scope_notes() -> None:
     }
 
 
+def test_oversized_recognized_attribute_is_ignored() -> None:
+    parsed = parse_set_cookie(
+        set_event(
+            f"sid=hidden; Path=/{'x' * 1024}",
+            url="https://app.example.test/account/login",
+        )
+    )
+
+    assert parsed.cookie.path == "/account"
+    assert parsed.notes == ("JT091 oversized attribute ignored: path",)
+
+
+def test_secure_flag_ignores_an_attached_value() -> None:
+    parsed = parse_set_cookie(set_event("sid=hidden; Secure=anything"))
+
+    assert parsed.cookie.secure is True
+
+
 @pytest.mark.parametrize("domain", ["", "例.test"])
 def test_rejects_empty_or_non_ascii_domain(domain: str) -> None:
     with pytest.raises(CookieRejected) as raised:
         parse_set_cookie(set_event(f"sid=hidden; Domain={domain}"))
 
     assert raised.value.rule_id == "JT001"
+
+
+def test_ip_address_only_domain_matches_identically() -> None:
+    assert domain_matches("127.0.0.1", "127.0.0.1") is True
+    assert domain_matches("127.0.0.1", "0.0.1") is False
+    assert domain_matches("2001:db8::1", "db8::1") is False
+
+
+@pytest.mark.parametrize(
+    ("header", "rule_id"),
+    [
+        ("__sEcUrE-sid=hidden", "JT005"),
+        ("__hOsT-sid=hidden; Secure; Path=/account", "JT006"),
+    ],
+)
+def test_cookie_name_prefix_rules_are_case_insensitive(
+    header: str,
+    rule_id: str,
+) -> None:
+    with pytest.raises(CookieRejected) as raised:
+        parse_set_cookie(set_event(header))
+
+    assert raised.value.rule_id == rule_id
+
+
+def test_huge_max_age_is_clamped_without_integer_overflow() -> None:
+    parsed = parse_set_cookie(set_event(f"sid=hidden; Max-Age={'9' * 1000}"))
+
+    assert parsed.cookie.expires_at == NOW + timedelta(days=400)
+    assert parsed.notes == ("JT091 expiry limited to 400 days",)
+
+
+def test_far_future_expires_is_limited_to_400_days() -> None:
+    parsed = parse_set_cookie(set_event("sid=hidden; Expires=Fri, 01 Jan 2038 00:00:00 GMT"))
+
+    assert parsed.cookie.expires_at == NOW + timedelta(days=400)
+    assert parsed.notes == ("JT091 expiry limited to 400 days",)
+
+
+def test_max_age_leading_zeroes_do_not_change_its_value() -> None:
+    parsed = parse_set_cookie(set_event(f"sid=hidden; Max-Age={'0' * 1000}1"))
+
+    assert parsed.cookie.expires_at == NOW + timedelta(seconds=1)

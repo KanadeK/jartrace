@@ -47,6 +47,25 @@ def _decision(
     )
 
 
+def _overlays_secure_cookie(
+    event: SetEvent,
+    cookie: Cookie,
+    store: dict[tuple[str, str, bool, str], Cookie],
+) -> bool:
+    if cookie.secure or urlsplit(event.url).scheme == "https":
+        return False
+    return any(
+        existing.name == cookie.name
+        and existing.secure
+        and (
+            domain_matches(existing.domain, cookie.domain)
+            or domain_matches(cookie.domain, existing.domain)
+        )
+        and path_matches(cookie.path, existing.path)
+        for existing in store.values()
+    )
+
+
 def _set_result(event: SetEvent, store: dict[tuple[str, str, bool, str], Cookie]) -> EventResult:
     try:
         parsed = parse_set_cookie(event)
@@ -70,7 +89,15 @@ def _set_result(event: SetEvent, store: dict[tuple[str, str, bool, str], Cookie]
 
     cookie = parsed.cookie
     existing = store.get(cookie.key)
-    if existing is not None and existing.http_only and event.source == "non-http":
+    if _overlays_secure_cookie(event, cookie, store):
+        actual = "rejected"
+        decision = _decision(
+            cookie,
+            "rejected",
+            "JT009",
+            "An insecure origin cannot overlay an existing Secure Cookie",
+        )
+    elif existing is not None and existing.http_only and event.source == "non-http":
         actual = "rejected"
         decision = _decision(
             cookie,

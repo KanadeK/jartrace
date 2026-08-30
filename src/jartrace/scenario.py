@@ -6,6 +6,7 @@ import json
 import re
 from collections.abc import Mapping
 from datetime import datetime
+from ipaddress import ip_address
 from pathlib import Path
 from typing import Any, NoReturn, cast
 from urllib.parse import urlsplit
@@ -27,9 +28,11 @@ MAX_ID_LENGTH = 100
 MAX_URL_LENGTH = 2_048
 MAX_HEADER_LENGTH = 16 * 1024
 MAX_COOKIE_NAME_LENGTH = 256
+MAX_POTENTIAL_EVALUATIONS = 100_000
 
 _UTC_TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$")
 _METHOD = re.compile(r"^[A-Z]+$")
+_HOST_LABEL = re.compile(r"^[A-Za-z0-9-]+$")
 _SOURCE_VALUES = {"http", "non-http"}
 _SET_EXPECTATIONS = {"stored", "replaced", "deleted", "rejected"}
 _SAME_SITE_CONTEXTS = {
@@ -201,6 +204,23 @@ def _url(value: object) -> str:
         _fail("url must use http or https and include a host")
     if parsed.username is not None or parsed.password is not None:
         _fail("url must not include credentials")
+    try:
+        ascii_host = parsed.hostname.encode("idna").decode("ascii").removesuffix(".")
+    except UnicodeError:
+        _fail("url host must be a valid hostname or IP address")
+    try:
+        ip_address(ascii_host)
+    except ValueError:
+        labels = ascii_host.split(".")
+        if len(ascii_host) > 253 or any(
+            not label
+            or len(label) > 63
+            or _HOST_LABEL.fullmatch(label) is None
+            or label.startswith("-")
+            or label.endswith("-")
+            for label in labels
+        ):
+            _fail("url host must be a valid hostname or IP address")
     return text
 
 
@@ -353,6 +373,8 @@ def load_scenario(path: Path) -> Scenario:
     events = tuple(_event(value, index) for index, value in enumerate(raw_events))
     seen: set[str] = set()
     previous: datetime | None = None
+    potential_cookies = 0
+    potential_evaluations = 0
     for event in events:
         if event.id in seen:
             _fail(f"duplicate event id: {event.id}")
@@ -360,5 +382,10 @@ def load_scenario(path: Path) -> Scenario:
         if previous is not None and event.at < previous:
             _fail("events must be ordered by at")
         previous = event.at
+        potential_evaluations += potential_cookies
+        if potential_evaluations > MAX_POTENTIAL_EVALUATIONS:
+            _fail(f"scenario exceeds {MAX_POTENTIAL_EVALUATIONS} potential Cookie evaluations")
+        if isinstance(event, SetEvent):
+            potential_cookies += 1
 
     return Scenario(schema_version=1, name=name, events=events)
