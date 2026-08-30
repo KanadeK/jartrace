@@ -65,9 +65,9 @@
 
 **Acceptance criteria:**
 
-- [ ] One result produces stable terminal, JSON, Markdown, and HTML.
-- [ ] HTML is script-free and escapes untrusted text.
-- [ ] Exhaustive tests prove synthetic values and absolute input paths are absent.
+- [x] One result produces stable terminal, JSON, Markdown, and HTML.
+- [x] HTML is script-free and escapes untrusted text.
+- [x] Exhaustive tests prove synthetic values and absolute input paths are absent.
 
 **Verification:** `uv run --locked pytest tests/test_reports.py -q`
 
