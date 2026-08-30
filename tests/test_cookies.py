@@ -144,3 +144,51 @@ def test_max_age_takes_precedence_over_expires() -> None:
     )
 
     assert parsed.cookie.expires_at == datetime(2026, 1, 1, 0, 0, 30, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        "missing-pair",
+        "bad name=hidden",
+        "sid=contains space",
+    ],
+)
+def test_rejects_malformed_cookie_pairs(header: str) -> None:
+    with pytest.raises(CookieRejected) as raised:
+        parse_set_cookie(set_event(header))
+
+    assert raised.value.rule_id == "JT001"
+
+
+def test_parses_quoted_value_without_exposing_it() -> None:
+    parsed = parse_set_cookie(set_event('sid="synthetic-quoted"'))
+
+    assert parsed.cookie.name == "sid"
+    assert "synthetic-quoted" not in repr(parsed)
+
+
+def test_invalid_and_extension_attributes_produce_scope_notes() -> None:
+    parsed = parse_set_cookie(
+        set_event(
+            "sid=hidden;; Max-Age=soon; Expires=never; SameSite=Future; Priority=High; Partitioned"
+        )
+    )
+
+    assert parsed.cookie.same_site == "Default"
+    assert parsed.cookie.expires_at is None
+    assert set(parsed.notes) == {
+        "JT091 ignored extension attribute: priority",
+        "JT091 ignored extension attribute: partitioned",
+        "JT091 invalid Max-Age ignored",
+        "JT091 invalid Expires ignored",
+        "JT091 unknown SameSite treated as Default",
+    }
+
+
+@pytest.mark.parametrize("domain", ["", "例.test"])
+def test_rejects_empty_or_non_ascii_domain(domain: str) -> None:
+    with pytest.raises(CookieRejected) as raised:
+        parse_set_cookie(set_event(f"sid=hidden; Domain={domain}"))
+
+    assert raised.value.rule_id == "JT001"

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -173,3 +174,16 @@ def test_module_entrypoint_runs_real_interpreter() -> None:
     assert completed.returncode == 0
     assert completed.stdout == "jartrace 0.1.0\n"
     assert completed.stderr == ""
+
+
+def test_module_entrypoint_delegates_to_cli_in_process(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["jartrace", "version"])
+
+    with pytest.raises(SystemExit) as raised:
+        runpy.run_module("jartrace", run_name="__main__")
+
+    assert raised.value.code == 0
+    assert capsys.readouterr().out == "jartrace 0.1.0\n"

@@ -20,6 +20,7 @@ def one_cookie_request(
     context: SameSiteContext,
     method: str = "GET",
     source: Source = "http",
+    request_url: str = "https://app.example.test/",
 ) -> tuple[tuple[str, ...], str]:
     scenario = Scenario(
         schema_version=1,
@@ -36,7 +37,7 @@ def one_cookie_request(
             RequestEvent(
                 id="request",
                 at=NOW + timedelta(seconds=1),
-                url="https://app.example.test/",
+                url=request_url,
                 method=method,
                 source=source,
                 same_site_context=context,
@@ -357,3 +358,22 @@ def test_sent_cookie_order_is_longer_path_then_older_creation() -> None:
 
     assert result.passed is True
     assert result.events[-1].actual == ("account-first", "account-second", "root")
+
+
+def test_domain_path_and_secure_retrieval_blocks_are_reason_coded() -> None:
+    cases = [
+        (
+            "sid=hidden; Domain=example.test",
+            "https://other.test/",
+            "JT201",
+        ),
+        ("sid=hidden; Path=/account", "https://app.example.test/public", "JT202"),
+        ("sid=hidden; Secure", "http://app.example.test/", "JT203"),
+    ]
+
+    for header, request_url, rule_id in cases:
+        assert one_cookie_request(
+            header,
+            context="same-site",
+            request_url=request_url,
+        ) == ((), rule_id)

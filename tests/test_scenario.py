@@ -143,3 +143,61 @@ def test_rejects_oversized_input_before_parsing(tmp_path: Path) -> None:
 
     with pytest.raises(ScenarioError, match="scenario exceeds 2097152 bytes"):
         load_scenario(path)
+
+
+@pytest.mark.parametrize(
+    ("raw", "message"),
+    [
+        ('{"schema_version":1,"schema_version":1}', "duplicate JSON key"),
+        ("[]", "scenario must be a JSON object"),
+    ],
+)
+def test_rejects_duplicate_keys_and_non_object_root(
+    tmp_path: Path,
+    raw: str,
+    message: str,
+) -> None:
+    path = tmp_path / "scenario.json"
+    path.write_text(raw, encoding="utf-8")
+
+    with pytest.raises(ScenarioError, match=message):
+        load_scenario(path)
+
+
+def test_rejects_missing_event_field_and_invalid_method(tmp_path: Path) -> None:
+    data = minimal_scenario()
+    events = data["events"]
+    assert isinstance(events, list)
+    del events[0]["source"]
+
+    with pytest.raises(ScenarioError, match="missing required key: source"):
+        load_scenario(write_scenario(tmp_path / "missing.json", data))
+
+    data = minimal_scenario()
+    events = data["events"]
+    assert isinstance(events, list)
+    events[1]["method"] = "get"
+
+    with pytest.raises(ScenarioError, match="method must contain uppercase ASCII letters"):
+        load_scenario(write_scenario(tmp_path / "method.json", data))
+
+
+@pytest.mark.parametrize(
+    ("url", "message"),
+    [
+        ("https://user:password@app.example.test/", "url must not include credentials"),
+        ("https://app.example.test:bad/", "url must use http or https"),
+    ],
+)
+def test_rejects_credentialed_or_invalid_port_url(
+    tmp_path: Path,
+    url: str,
+    message: str,
+) -> None:
+    data = minimal_scenario()
+    events = data["events"]
+    assert isinstance(events, list)
+    events[0]["url"] = url
+
+    with pytest.raises(ScenarioError, match=message):
+        load_scenario(write_scenario(tmp_path / "url.json", data))

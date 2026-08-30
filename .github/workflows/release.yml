@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          version: "0.11.20"
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Build and verify exact release assets
+        run: uv run --locked --extra dev python scripts/check.py --artifacts-dir dist --expected-tag "${{ github.ref_name }}"
+
+      - name: Publish non-draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/jartrace-0.1.0-py3-none-any.whl \
+            dist/jartrace-0.1.0.tar.gz \
+            dist/jartrace-0.1.0-demo.zip \
+            --verify-tag \
+            --title "JarTrace v0.1.0" \
+            --notes-file RELEASE_NOTES.md \
+            --latest

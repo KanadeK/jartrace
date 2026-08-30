@@ -110,10 +110,10 @@
 
 **Acceptance criteria:**
 
-- [ ] Locked lint, format, typing, tests, branch coverage, audit, build, metadata,
+- [x] Locked lint, format, typing, tests, branch coverage, audit, build, metadata,
       isolated install, and example checks run from one script.
-- [ ] GitHub CI runs on Ubuntu and Windows; release workflow uploads exact assets.
-- [ ] No quality gate is bypassed to obtain green status.
+- [x] GitHub CI runs on Ubuntu and Windows; release workflow uploads exact assets.
+- [x] No quality gate is bypassed to obtain green status.
 
 **Verification:** `uv run --locked python scripts/check.py`
 

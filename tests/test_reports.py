@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
+import pytest
+
+import jartrace.reports
 from jartrace.engine import run_scenario
 from jartrace.model import RequestEvent, Scenario, SetEvent, TraceResult
 from jartrace.reports import html_report, json_report, markdown_report, terminal_report
@@ -85,3 +89,47 @@ def test_html_report_is_script_free_and_escapes_untrusted_text() -> None:
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in report
     assert "request-&lt;script&gt;" in report
     assert "default-src &#x27;none&#x27;" in report
+
+
+def test_unchecked_event_is_labeled_explicitly() -> None:
+    trace = mismatched_trace()
+    unchecked = trace.events[0]
+    trace = TraceResult(
+        schema_version=1,
+        scenario_name=trace.scenario_name,
+        events=(
+            type(unchecked)(
+                id=unchecked.id,
+                at=unchecked.at,
+                type=unchecked.type,
+                expected=None,
+                actual=unchecked.actual,
+                matched=None,
+                decisions=unchecked.decisions,
+            ),
+        ),
+        mismatch_count=0,
+    )
+
+    assert "UNCHECKED" in terminal_report(trace)
+
+
+def test_filesystem_failure_removes_temporary_sibling(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = tmp_path / "report"
+    original = Path.write_text
+
+    def fail_json(self: Path, data: str, *, encoding: str) -> int:
+        if self.name == "jartrace-report.json":
+            raise OSError("synthetic disk failure")
+        return original(self, data, encoding=encoding)
+
+    monkeypatch.setattr(Path, "write_text", fail_json)
+
+    with pytest.raises(OSError, match="unable to write report directory"):
+        jartrace.reports.write_report_directory(mismatched_trace(), output)
+
+    assert output.exists() is False
+    assert list(tmp_path.glob(".report.*")) == []
