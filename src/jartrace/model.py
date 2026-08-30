@@ -51,3 +51,56 @@ class Scenario:
     name: str
     events: tuple[Event, ...]
 
+
+DecisionOutcome: TypeAlias = Literal[
+    "stored",
+    "replaced",
+    "deleted",
+    "rejected",
+    "sent",
+    "blocked",
+    "expired",
+]
+EventActual: TypeAlias = str | tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Decision:
+    """One value-redacted reason attached to an event."""
+
+    cookie_name: str
+    outcome: DecisionOutcome
+    rule_id: str
+    reason: str
+    domain: str | None = None
+    path: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class EventResult:
+    """Observed outcome for one scenario event."""
+
+    id: str
+    at: datetime
+    type: Literal["set", "request"]
+    expected: EventActual | None
+    actual: EventActual
+    matched: bool | None
+    decisions: tuple[Decision, ...]
+    notes: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class TraceResult:
+    """Complete value-redacted result of a JarTrace scenario."""
+
+    schema_version: int
+    scenario_name: str
+    events: tuple[EventResult, ...]
+    mismatch_count: int
+    notes: tuple[str, ...] = ()
+
+    @property
+    def passed(self) -> bool:
+        return self.mismatch_count == 0
+

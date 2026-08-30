@@ -20,9 +20,9 @@
 
 **Acceptance criteria:**
 
-- [ ] A valid `__Host-` Cookie is stored and sent to an eligible request.
-- [ ] Invalid Secure/prefix combinations are rejected with stable rule IDs.
-- [ ] Cookie values never appear in an observation.
+- [x] A valid `__Host-` Cookie is stored and sent to an eligible request.
+- [x] Invalid Secure/prefix combinations are rejected with stable rule IDs.
+- [x] Cookie values never appear in an observation.
 
 **Verification:** `uv run --locked pytest tests/test_cookies.py -q -k host`
 
