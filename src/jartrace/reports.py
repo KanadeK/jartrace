@@ -4,9 +4,22 @@ from __future__ import annotations
 
 import html
 import json
+import shutil
+import tempfile
+from pathlib import Path
 from typing import Any
 
 from jartrace.model import Decision, EventActual, EventResult, TraceResult
+
+REPORT_FILENAMES = (
+    "jartrace-report.json",
+    "jartrace-report.md",
+    "jartrace-report.html",
+)
+
+
+class ReportError(OSError):
+    """Raised when a report directory cannot be created safely."""
 
 
 def _timestamp(event: EventResult) -> str:
@@ -175,3 +188,32 @@ def html_report(result: TraceResult) -> str:
         f"<h2>Decisions</h2><ul>{decisions}</ul>{notes_section}"
         "</body></html>\n"
     )
+
+
+def report_files(result: TraceResult) -> dict[str, str]:
+    """Render the complete report bundle before touching the filesystem."""
+
+    return {
+        "jartrace-report.json": json_report(result),
+        "jartrace-report.md": markdown_report(result),
+        "jartrace-report.html": html_report(result),
+    }
+
+
+def write_report_directory(result: TraceResult, output: Path) -> None:
+    """Atomically publish a new report directory without overwriting data."""
+
+    if output.exists():
+        raise ReportError("output already exists")
+    rendered = report_files(result)
+    temporary: Path | None = None
+    try:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        temporary = Path(tempfile.mkdtemp(prefix=f".{output.name}.", dir=output.parent))
+        for filename in REPORT_FILENAMES:
+            (temporary / filename).write_text(rendered[filename], encoding="utf-8")
+        temporary.replace(output)
+    except OSError as exc:
+        if temporary is not None and temporary.exists():
+            shutil.rmtree(temporary)
+        raise ReportError(f"unable to write report directory: {exc.__class__.__name__}") from exc

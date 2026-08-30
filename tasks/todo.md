@@ -79,9 +79,9 @@
 
 **Acceptance criteria:**
 
-- [ ] Exit 0/1/2 meanings match the spec for console and module entrypoints.
-- [ ] Existing output directories are never overwritten.
-- [ ] A format failure leaves no partial final output directory.
+- [x] Exit 0/1/2 meanings match the spec for console and module entrypoints.
+- [x] Existing output directories are never overwritten.
+- [x] A format failure leaves no partial final output directory.
 
 **Verification:** `uv run --locked pytest tests/test_cli.py -q`
 

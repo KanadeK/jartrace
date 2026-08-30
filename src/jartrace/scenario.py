@@ -38,6 +38,95 @@ _SAME_SITE_CONTEXTS = {
     "cross-site-subresource",
 }
 
+SCENARIO_SCHEMA: dict[str, object] = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "JarTrace scenario v1",
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["schema_version", "name", "events"],
+    "properties": {
+        "schema_version": {"const": 1},
+        "name": {"type": "string", "minLength": 1, "maxLength": MAX_NAME_LENGTH},
+        "events": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": MAX_EVENTS,
+            "items": {
+                "oneOf": [
+                    {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "required": ["id", "at", "type", "url", "set_cookie", "source"],
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": MAX_ID_LENGTH,
+                            },
+                            "at": {"type": "string", "pattern": _UTC_TIMESTAMP.pattern},
+                            "type": {"const": "set"},
+                            "url": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": MAX_URL_LENGTH,
+                            },
+                            "set_cookie": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": MAX_HEADER_LENGTH,
+                            },
+                            "source": {"enum": sorted(_SOURCE_VALUES)},
+                            "expect": {"enum": sorted(_SET_EXPECTATIONS)},
+                        },
+                    },
+                    {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "required": [
+                            "id",
+                            "at",
+                            "type",
+                            "url",
+                            "method",
+                            "source",
+                            "same_site_context",
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": MAX_ID_LENGTH,
+                            },
+                            "at": {"type": "string", "pattern": _UTC_TIMESTAMP.pattern},
+                            "type": {"const": "request"},
+                            "url": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": MAX_URL_LENGTH,
+                            },
+                            "method": {
+                                "type": "string",
+                                "pattern": _METHOD.pattern,
+                                "maxLength": 16,
+                            },
+                            "source": {"enum": sorted(_SOURCE_VALUES)},
+                            "same_site_context": {"enum": sorted(_SAME_SITE_CONTEXTS)},
+                            "expect_sent": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": MAX_COOKIE_NAME_LENGTH,
+                                },
+                            },
+                        },
+                    },
+                ]
+            },
+        },
+    },
+}
+
 
 class ScenarioError(ValueError):
     """Raised when a scenario cannot be trusted as JarTrace input."""
