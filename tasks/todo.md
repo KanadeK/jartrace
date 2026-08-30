@@ -140,10 +140,10 @@
 
 **Acceptance criteria:**
 
-- [ ] Public `KanadeK/jartrace`, main/tag CI, annotated `v0.1.0`, non-draft Release,
+- [x] Public `KanadeK/jartrace`, main/tag CI, annotated `v0.1.0`, non-draft Release,
       wheel, sdist, and demo bundle are verified.
-- [ ] Fresh public artifact install runs the passing example.
-- [ ] Contributor list contains only intended identities and Gmail is sent to self.
+- [x] Fresh public artifact install runs the passing example.
+- [x] Contributor list contains only intended identities and Gmail is sent to self.
 
 **Verification:** GitHub API/CLI evidence, clean install smoke, Gmail send result.
 
