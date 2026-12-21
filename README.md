@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/KanadeK/jartrace/actions/workflows/ci.yml/badge.svg)](https://github.com/KanadeK/jartrace/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/KanadeK/jartrace)](https://github.com/KanadeK/jartrace/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 JarTrace turns a synthetic sequence of `Set-Cookie` responses and HTTP requests
 into an executable, reason-coded timeline. It answers the awkward questions that
